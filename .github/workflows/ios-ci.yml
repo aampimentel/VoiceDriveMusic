@@ -1,0 +1,57 @@
+name: iOS Build & XCTest
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS / Xcode)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Show Toolchain Versions
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodegen --version
+
+      - name: Run Verification & XCTest Suite
+        run: |
+          chmod +x ./scripts/verify.sh
+          ./scripts/verify.sh
+
+      - name: Build Unsigned iPhone IPA (Sideloadly / Free Apple ID)
+        run: |
+          chmod +x ./scripts/package_ipa.sh
+          ./scripts/package_ipa.sh
+
+      - name: Upload VoiceDriveMusic-iPhone IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceDriveMusic-iPhone-IPA
+          path: build/ipa/VoiceDriveMusic-iPhone.ipa
+
+      - name: Upload VoiceDriveMusic-Full IPA (Paid Developer Account)
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceDriveMusic-Full-IPA
+          path: build/ipa/VoiceDriveMusic-Full.ipa
+
+      - name: Upload XCResult Bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults.xcresult
+          path: build/TestResults.xcresult

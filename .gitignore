@@ -1,0 +1,11 @@
+# Xcode / XcodeGen
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+*.xcresult
+
+# macOS / OS
+.DS_Store
+Thumbs.db

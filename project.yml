@@ -1,0 +1,109 @@
+name: VoiceDriveMusic
+options:
+  bundleIdPrefix: com.voicedrivemusic
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  VoiceDriveMusic:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+      - path: Intents
+      - path: Models
+      - path: Services
+      - path: Views
+      - path: ShareExtension/ShareExtensionModel.swift
+    info:
+      path: App/Info.plist
+    entitlements:
+      path: Resources/VoiceDriveMusic.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.voicedrivemusic.app
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Resources/VoiceDriveMusic.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    dependencies:
+      - target: VoiceDriveMusicShareExtension
+        embed: true
+
+  VoiceDriveMusicShareExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ShareExtension
+        excludes:
+          - Info.plist
+      - path: Models/AppGroup.swift
+      - path: Models/ParsedCommand.swift
+      - path: Models/VoiceShortcut.swift
+      - path: Models/RecentCommand.swift
+      - path: Services/CommandParser.swift
+      - path: Services/ShareURLValidator.swift
+      - path: Services/ShortcutRepository.swift
+    info:
+      path: ShareExtension/Info.plist
+    entitlements:
+      path: Resources/ShareExtension.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.voicedrivemusic.app.ShareExtension
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Resources/ShareExtension.entitlements
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+
+  VoiceDriveMusicTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.voicedrivemusic.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/VoiceDriveMusic.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/VoiceDriveMusic"
+    dependencies:
+      - target: VoiceDriveMusic
+
+schemes:
+  VoiceDriveMusic:
+    build:
+      targets:
+        VoiceDriveMusic: all
+        VoiceDriveMusicShareExtension: [run, test, archive]
+        VoiceDriveMusicTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - VoiceDriveMusic
+      targets:
+        - VoiceDriveMusicTests
+    archive:
+      config: Release
