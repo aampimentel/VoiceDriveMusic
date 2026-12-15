@@ -30,7 +30,7 @@ final class AudioSessionCoordinatorTests: XCTestCase {
                 .setActive(true, []),
             ]
         )
-        XCTAssertFalse(AudioSessionCoordinator.recordingOptions.contains(.allowBluetooth))
+        XCTAssertTrue(AudioSessionCoordinator.recordingOptions.isEmpty)
         XCTAssertFalse(AudioSessionCoordinator.recordingOptions.contains(.allowBluetoothA2DP))
     }
 

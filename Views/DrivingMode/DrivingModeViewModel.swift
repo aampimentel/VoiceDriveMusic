@@ -175,7 +175,7 @@ final class DrivingModeViewModel {
             return
         }
         let date = now()
-        try? repository.recordCommand(
+        _ = try? repository.recordCommand(
             rawTranscript: rawText,
             resolvedURL: url,
             matchedShortcutID: shortcutID,
