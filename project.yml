@@ -29,10 +29,6 @@ targets:
       - path: Services
       - path: Views
       - path: ShareExtension/ShareExtensionModel.swift
-    info:
-      path: App/Info.plist
-    entitlements:
-      path: Resources/VoiceDriveMusic.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.voicedrivemusic.app
@@ -60,10 +56,6 @@ targets:
       - path: Services/CommandParser.swift
       - path: Services/ShareURLValidator.swift
       - path: Services/ShortcutRepository.swift
-    info:
-      path: ShareExtension/Info.plist
-    entitlements:
-      path: Resources/ShareExtension.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.voicedrivemusic.app.ShareExtension

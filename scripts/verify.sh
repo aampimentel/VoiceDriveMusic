@@ -20,6 +20,7 @@ if ! command -v xcodegen >/dev/null 2>&1; then
   exit 1
 fi
 xcodegen generate
+git diff --exit-code App/Info.plist ShareExtension/Info.plist Resources/VoiceDriveMusic.entitlements Resources/ShareExtension.entitlements
 
 echo "==> [3/5] Selecionando simulador iOS disponível..."
 SIM_UDID="$(python3 - <<'PY'
