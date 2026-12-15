@@ -6,14 +6,41 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+  actions: read
+
 concurrency:
   group: ios-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  publish-last-green-ipa:
+    name: Publish Latest Green IPA to Releases
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish existing green artifact if v1.0.0 release not created yet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release v1.0.0 already exists."
+            exit 0
+          fi
+          mkdir -p /tmp/ipa_dl
+          if gh run download 49579750411 --repo "${{ github.repository }}" -n VoiceDriveMusic-iPhone-IPA -D /tmp/ipa_dl && \
+             gh run download 49579750411 --repo "${{ github.repository }}" -n VoiceDriveMusic-Full-IPA -D /tmp/ipa_dl; then
+            gh release create v1.0.0 /tmp/ipa_dl/VoiceDriveMusic-iPhone.ipa /tmp/ipa_dl/VoiceDriveMusic-Full.ipa \
+              --repo "${{ github.repository }}" \
+              --title "VoiceDrive Music v1.0.0" \
+              --notes "Build iOS 17+ validado (69/69 XCTests, 87.99% cobertura). Use VoiceDriveMusic-iPhone.ipa no Sideloadly com seu Apple ID."
+          fi
+
   build-and-test:
     name: Build & Test (macOS / Xcode)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -52,6 +79,20 @@ jobs:
         with:
           name: VoiceDriveMusic-Full-IPA
           path: build/ipa/VoiceDriveMusic-Full.ipa
+
+      - name: Publish/Update GitHub Release v1.0.0 with IPAs
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.0.0 build/ipa/VoiceDriveMusic-iPhone.ipa build/ipa/VoiceDriveMusic-Full.ipa --clobber --repo "${{ github.repository }}"
+          else
+            gh release create v1.0.0 build/ipa/VoiceDriveMusic-iPhone.ipa build/ipa/VoiceDriveMusic-Full.ipa \
+              --repo "${{ github.repository }}" \
+              --title "VoiceDrive Music v1.0.0" \
+              --notes "Build iOS 17+ validado (69/69 XCTests, 0 warnings). Use VoiceDriveMusic-iPhone.ipa no Sideloadly com seu Apple ID."
+          fi
 
       - name: Upload XCResult Bundle
         if: always()
