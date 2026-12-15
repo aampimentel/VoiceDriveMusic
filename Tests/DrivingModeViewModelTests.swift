@@ -11,7 +11,7 @@ final class DrivingModeViewModelTests: XCTestCase {
     private var audioCoordinator: AudioSessionCoordinator!
     private var opener: MockURLOpener!
     private var simulationEnabled = false
-    private let fixedDate = Date(timeIntervalSince1970: 1_760_000_000)
+    private var currentTime = Date(timeIntervalSince1970: 1_760_000_000)
 
     override func setUp() async throws {
         try await super.setUp()
@@ -23,6 +23,7 @@ final class DrivingModeViewModelTests: XCTestCase {
         self.audioCoordinator = AudioSessionCoordinator(session: audioSession)
         self.opener = MockURLOpener()
         self.simulationEnabled = false
+        self.currentTime = Date(timeIntervalSince1970: 1_760_000_000)
     }
 
     override func tearDown() async throws {
@@ -43,7 +44,10 @@ final class DrivingModeViewModelTests: XCTestCase {
             repository: repository,
             regionProvider: { region },
             isSimulationMode: { [unowned self] in self.simulationEnabled },
-            now: { [fixedDate] in fixedDate }
+            now: { [unowned self] in
+                self.currentTime = self.currentTime.addingTimeInterval(1)
+                return self.currentTime
+            }
         )
     }
 
