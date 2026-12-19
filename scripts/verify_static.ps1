@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
-Write-Host "==> [1/5] Verificando arquivos obrigatórios do projeto..."
+Write-Host "==> [1/6] Verificando arquivos obrigatórios do projeto..."
 $requiredFiles = @(
     'SPEC.md',
     'project.yml',
@@ -63,7 +63,7 @@ foreach ($rel in $requiredFiles) {
 }
 Write-Host "OK: todos os $($requiredFiles.Count) arquivos presentes."
 
-Write-Host "==> [2/5] Validando XML de Info.plist e Entitlements..."
+Write-Host "==> [2/6] Validando XML de Info.plist e Entitlements..."
 $xmlFiles = @(
     'App/Info.plist',
     'ShareExtension/Info.plist',
@@ -78,7 +78,7 @@ foreach ($rel in $xmlFiles) {
 }
 Write-Host "OK: todos os arquivos XML/plist são válidos."
 
-Write-Host "==> [3/5] Verificando ausência de APIs/entitlements proibidos..."
+Write-Host "==> [3/6] Verificando ausência de APIs/entitlements proibidos..."
 $forbidden = @('MPRemoteCommandCenter', 'MPMusicPlayerController', 'com.apple.developer.carplay-audio')
 $codeFiles = Get-ChildItem -Path $root -Recurse -File -Include *.swift,*.plist,*.entitlements,*.yml
 foreach ($file in $codeFiles) {
@@ -91,7 +91,7 @@ foreach ($file in $codeFiles) {
 }
 Write-Host "OK: zero referências proibidas."
 
-Write-Host "==> [4/5] Verificando isolamento APPLICATION_EXTENSION_API_ONLY da Share Extension..."
+Write-Host "==> [4/6] Verificando isolamento APPLICATION_EXTENSION_API_ONLY da Share Extension..."
 $extSources = @(
     'ShareExtension/ShareViewController.swift',
     'ShareExtension/ShareExtensionView.swift',
@@ -112,7 +112,7 @@ foreach ($rel in $extSources) {
 }
 Write-Host "OK: Share Extension 100% livre de UIApplication.shared."
 
-Write-Host "==> [5/5] Verificando compatibilidade CarPlay Siri (nenhum intent com openAppWhenRun = true)..."
+Write-Host "==> [5/6] Verificando compatibilidade CarPlay Siri (nenhum intent com openAppWhenRun = true)..."
 $intentFiles = Get-ChildItem -Path (Join-Path $root 'Intents') -Recurse -File -Filter *.swift
 foreach ($file in $intentFiles) {
     $text = Get-Content -Raw $file.FullName
@@ -121,3 +121,26 @@ foreach ($file in $intentFiles) {
     }
 }
 Write-Host "OK: nenhum AppIntent em Intents/ abre o app em foreground."
+
+Write-Host "==> [6/6] Verificando ausência de gatilhos de sequestro da Siri em Intents/VoiceDriveShortcuts.swift..."
+$shortcutsPath = Join-Path $root 'Intents/VoiceDriveShortcuts.swift'
+$shortcutsText = Get-Content -Raw $shortcutsPath
+$phrasesMatch = [regex]::Match($shortcutsText, 'phrases\s*:\s*\[(?<body>.*?)\]', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+$shortTitleMatch = [regex]::Match($shortcutsText, 'shortTitle\s*:\s*"(?<title>[^"]*)"')
+if (-not $phrasesMatch.Success -or -not $shortTitleMatch.Success) {
+    throw "Não foi possível localizar phrases ou shortTitle em Intents/VoiceDriveShortcuts.swift"
+}
+$checkedLiterals = $phrasesMatch.Groups['body'].Value + "`n" + $shortTitleMatch.Groups['title'].Value
+$hijackPatterns = @(
+    @{ Name = 'Amazon Music'; Regex = 'amazon\s+music' },
+    @{ Name = 'Tocar'; Regex = '\btocar\b' },
+    @{ Name = 'Play'; Regex = '\bplay\b' },
+    @{ Name = 'música'; Regex = 'm[uú]sica' },
+    @{ Name = 'music'; Regex = '\bmusic\b' }
+)
+foreach ($rule in $hijackPatterns) {
+    if ([regex]::IsMatch($checkedLiterals, $rule.Regex, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+        throw "Gatilho de sequestro da Siri ('$($rule.Name)') encontrado em phrases/shortTitle de Intents/VoiceDriveShortcuts.swift"
+    }
+}
+Write-Host "OK: VoiceDriveShortcuts.swift livre de gatilhos de sequestro da Siri."
