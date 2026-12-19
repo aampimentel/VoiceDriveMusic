@@ -34,12 +34,26 @@ struct CommandParser: Sendable {
         ("artista", .artist),
     ]
 
+    /// Sufixos opcionais do serviço Amazon Music (PT-BR e EN), removidos ao final do comando.
+    static let serviceSuffixes: [String] = [
+        "no amazon music",
+        "na amazon music",
+        "pelo amazon music",
+        "com amazon music",
+        "on amazon music",
+        "in amazon music",
+        "with amazon music",
+        "via amazon music",
+    ]
+
     /// Pontuação removida das extremidades (Siri costuma terminar frases com ".").
     private static let edgePunctuation = CharacterSet(charactersIn: ".,!?;:\"“”«»")
 
     private static let foldingLocale = Locale(identifier: "pt_BR")
 
     private static let sortedVerbs: [[String]] = sortByLength(verbPrefixes.map(words))
+
+    private static let sortedServiceSuffixes: [[String]] = sortByLength(serviceSuffixes.map(words))
 
     private static let sortedQualifiers: [(words: [String], hint: QueryHint)] =
         qualifierPrefixes
@@ -80,6 +94,11 @@ struct CommandParser: Sendable {
             foldedWords.removeFirst(qualifier.words.count)
         }
 
+        if let suffix = Self.sortedServiceSuffixes.first(where: { Self.hasSuffix(foldedWords, $0) }) {
+            originalWords.removeLast(suffix.count)
+            foldedWords.removeLast(suffix.count)
+        }
+
         let normalizedQuery = foldedWords.joined(separator: " ")
         guard !normalizedQuery.isEmpty else { return .empty }
 
@@ -109,5 +128,10 @@ struct CommandParser: Sendable {
     private static func hasPrefix(_ words: [String], _ prefix: [String]) -> Bool {
         guard !prefix.isEmpty, words.count >= prefix.count else { return false }
         return Array(words.prefix(prefix.count)) == prefix
+    }
+
+    private static func hasSuffix(_ words: [String], _ suffix: [String]) -> Bool {
+        guard !suffix.isEmpty, words.count >= suffix.count else { return false }
+        return Array(words.suffix(suffix.count)) == suffix
     }
 }

@@ -25,6 +25,9 @@ struct RootView: View {
             SettingsView()
                 .tabItem { Label("Ajustes", systemImage: "gearshape") }
         }
+        .task {
+            VoiceDriveShortcuts.updateAppShortcutParameters()
+        }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
             shortcutListToken = UUID()

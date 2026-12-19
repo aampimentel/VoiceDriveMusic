@@ -8,50 +8,59 @@ struct ShortcutGridView: View {
     let recents: [RecentCommand]
     let onSelectShortcut: (ShortcutCandidate) -> Void
     let onSelectRecent: (RecentCommand) -> Void
+    var embedsScrollView: Bool = true
 
     private let columns = [GridItem(.adaptive(minimum: 160), spacing: 12)]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Atalhos")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
+        if embedsScrollView {
+            ScrollView {
+                content
+            }
+        } else {
+            content
+        }
+    }
 
-                if shortcuts.isEmpty {
-                    Text("Nenhum atalho ainda. Compartilhe uma playlist do Amazon Music com o VoiceDrive ou adicione na aba Atalhos.")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                } else {
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(shortcuts) { shortcut in
-                            Button {
-                                onSelectShortcut(shortcut)
-                            } label: {
-                                tile(for: shortcut)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Atalhos")
+                .font(.title2.bold())
+                .foregroundStyle(.white)
 
-                if !recents.isEmpty {
-                    Text("Recentes")
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
-                        .padding(.top, 8)
-                    ForEach(recents) { command in
+            if shortcuts.isEmpty {
+                Text("Nenhum atalho ainda. Compartilhe uma playlist do Amazon Music com o VoiceDrive ou adicione na aba Atalhos.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            } else {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(shortcuts) { shortcut in
                         Button {
-                            onSelectRecent(command)
+                            onSelectShortcut(shortcut)
                         } label: {
-                            recentRow(for: command)
+                            tile(for: shortcut)
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !recents.isEmpty {
+                Text("Recentes")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .padding(.top, 8)
+                ForEach(recents) { command in
+                    Button {
+                        onSelectRecent(command)
+                    } label: {
+                        recentRow(for: command)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func tile(for shortcut: ShortcutCandidate) -> some View {

@@ -8,48 +8,44 @@
 
 ## 1. Visão Geral e Decisões de Arquitetura Fechadas
 
-O **VoiceDrive Music** é um aplicativo iOS nativo que atua como ponte de comandos de voz (Siri + reconhecimento de fala in-app) para o aplicativo **Amazon Music**, oferecendo também uma interface automotiva simplificada de alto contraste (**Driving Mode**) para uso com o iPhone desbloqueado no suporte do painel.
+O **VoiceDrive Music** é um aplicativo iOS nativo **Siri-first** que atua como ponte de comandos de voz (`AppIntents` / `AppShortcutsProvider`) para o aplicativo **Amazon Music**, projetado para uso hands-free em **modo CarPlay** (via botão de voz do volante, `"E aí Siri"` ou `"Hey Siri"`), acompanhado de uma interface de alto contraste (**Driving Mode**) com `SiriTipView`, `ShortcutsLink` e grade de atalhos rápidos.
 
 ### 1.1 Premissas e Restrições Inegociáveis (Platform Constraints)
-1. **Sem entitlement oficial do CarPlay**: A Apple não concede `com.apple.developer.carplay-audio` para apps ponte/launcher sem reprodução própria. O app roda exclusivamente na tela do iPhone montado no painel (suporte a Portrait e Landscape).
+1. **Sem entitlement oficial do CarPlay (`com.apple.developer.carplay-audio`)**: A Apple não concede `com.apple.developer.carplay-audio` para apps ponte/launcher sem reprodução própria. O controle no carro em modo CarPlay é entregue por **voz via Siri (`AppIntents`)**, acionada pelo botão do volante ou `"E aí Siri"` / `"Hey Siri"`, que repassa o Universal Link ao aplicativo oficial **Amazon Music**. Assim que o Amazon Music toca, o app do Amazon Music no CarPlay e os botões do volante funcionam nativamente.
 2. **Sem sequestro de mídia (`MPRemoteCommandCenter` / `MPMusicPlayerController`)**:
    - O VoiceDrive **não** instancia `MPMusicPlayerController` (exclusivo do Apple Music) nem registra comandos no `MPRemoteCommandCenter`.
-   - Em repouso, o VoiceDrive **não ativa** `AVAudioSession`. Assim, os botões físicos do volante (Bluetooth AVRCP: Play/Pause, Próxima, Anterior) continuam controlando o Amazon Music nativamente enquanto o Driving Mode está aberto.
-3. **Tela desbloqueada em uso automotivo**:
+   - Em repouso e no Modo Direção Siri-first, o VoiceDrive **não ativa** `AVAudioSession`. Assim, os botões físicos do volante (CarPlay / Bluetooth AVRCP: Play/Pause, Próxima, Anterior) continuam controlando o Amazon Music nativamente.
+3. **Desbloqueio do iPhone no handoff de URL**:
    - O Driving Mode mantém a tela acesa via `UIApplication.shared.isIdleTimerDisabled = true` enquanto a tela estiver ativa em foreground (resetando para `false` ao sair de foreground).
-   - Se o iPhone estiver bloqueado ao acionar a Siri, o iOS exigirá desbloqueio (Face ID / senha) antes de abrir o Amazon Music — comportamento nativo aceito pelo produto.
-4. **Pós-handoff**: Ao disparar um Universal Link, o Amazon Music assume o foreground; o retorno ao Driving Mode é manual.
+   - Se o iPhone estiver bloqueado ao acionar a Siri no CarPlay, o iOS exigirá desbloqueio (Face ID / senha) quando `OpenAmazonMusicURLIntent` abrir o Universal Link no Amazon Music — comportamento nativo aceito pelo produto.
+4. **Pós-handoff**: Ao disparar um Universal Link, o Amazon Music assume o foreground; no CarPlay, o controle de reprodução segue nativamente no Amazon Music.
 5. **Conformidade App Store (preparado desde o MVP)**:
    - Foco inicial em uso pessoal / TestFlight, mas sem uso indevido das marcas "CarPlay" ou "Amazon Music" no nome/ícone e com aviso claro de não-afiliação nas configurações.
-   - Valor standalone claro (gerenciador de atalhos de voz, Share Extension, histórico recente, Driving Mode de alto contraste e integração AppIntents).
+   - Valor standalone claro (gerenciador de atalhos de voz, Share Extension, histórico recente, Driving Mode Siri-first de alto contraste e integração AppIntents).
 
 ### 1.2 Fluxos de Arquitetura Fechados
 
-#### Fluxo A — Comando via Siri (Handoff Direto)
+#### Fluxo A — Comando via Siri no CarPlay (Fluxo Principal, Handoff Direto)
 ```mermaid
 flowchart LR
-    A["Motorista: 'E aí Siri, tocar X no VoiceDrive'"] --> B["VoiceDriveShortcuts (AppShortcutsProvider)"]
+    A["Motorista (CarPlay / Volante / Hey Siri)"] --> B["VoiceDriveShortcuts (AppShortcutsProvider PT-BR & EN)"]
     B --> C["PlayAmazonMusicIntent (AppIntent, openAppWhenRun = false)"]
-    C --> D["CommandParser"]
+    C --> D["CommandParser (verbos, qualificadores e sufixos Amazon Music)"]
     D --> E["ShortcutMatcher (SwiftData via App Group)"]
-    E --> F["AmazonMusicBridge"]
-    F --> G["OpenAmazonMusicURLIntent(url) (OpensIntent)"]
-    G --> H["iOS abre Universal Link no Amazon Music"]
+    E --> F["AmazonMusicBridge + IntentCommandHandler (diálogo falado)"]
+    F --> G["ProvidesDialog + OpenAmazonMusicURLIntent(url) (OpensIntent)"]
+    G --> H["Siri confirma em voz alta e iOS abre Universal Link no Amazon Music"]
 ```
-- `PlayAmazonMusicIntent` usa `openAppWhenRun = false` (resolução e eventuais diálogos de desambiguação rodam sem abrir a UI do app) e retorna `some IntentResult & OpensIntent` encadeando `OpenAmazonMusicURLIntent(url:)` (`isDiscoverable = false`), garantindo compatibilidade com **iOS 17.0+** (já que `OpenURLIntent` nativo só existe a partir do iOS 18.0 e retornos opacos `some` exigem um único tipo concreto em tempo de compilação).
-- O comando executado é registrado no histórico (`RecentCommand`) no container compartilhado do App Group antes do handoff do Universal Link.
+- `VoiceDriveShortcuts` registra frases em PT-BR e EN referenciando o Amazon Music para atalhos salvos (`\(\.$shortcut)`) e pedidos livres:
+  - Atalhos salvos: `"Tocar \(\.$shortcut) no Amazon Music com \(.applicationName)"`, `"Tocar \(\.$shortcut) no \(.applicationName)"`, `"Abrir \(\.$shortcut) no \(.applicationName)"`, `"Play \(\.$shortcut) on Amazon Music with \(.applicationName)"`, `"Play \(\.$shortcut) on \(.applicationName)"`.
+  - Pedidos livres: `"Tocar no Amazon Music com \(.applicationName)"`, `"Tocar música no \(.applicationName)"`, `"Pedir música ao \(.applicationName)"`, `"Play on Amazon Music with \(.applicationName)"`, `"Play music on \(.applicationName)"`, `"Open Amazon Music with \(.applicationName)"`.
+- `VoiceDriveShortcuts.updateAppShortcutParameters()` é chamado na inicialização do app (`.task` em `RootView`), ao voltar para foreground (`scenePhase == .active`) e ao criar/excluir atalhos.
+- `PlayAmazonMusicIntent` usa `openAppWhenRun = false` e retorna `some IntentResult & OpensIntent & ProvidesDialog`, falando `"Abrindo <alias> no Amazon Music."` (atalho salvo) ou `"Buscando <query> no Amazon Music."` (busca livre) enquanto encadeia `OpenAmazonMusicURLIntent(url:)` (`openAppWhenRun = true`, `isDiscoverable = false`) para compatibilidade com **iOS 17.0+**.
+- O comando executado é registrado no histórico (`RecentCommand`, `source = .siri`) no container compartilhado do App Group antes do handoff do Universal Link.
 
-#### Fluxo B — Comando de Voz no Driving Mode (In-App)
-```mermaid
-flowchart TD
-    A["Toque no Botão Gigante de Voz"] --> B["AudioSessionCoordinator.activateForRecording()"]
-    B -->|"AVAudioSession .record (pausa Amazon Music, usa mic do iPhone)"| C["SpeechRecognitionService (SFSpeechRecognizer on-device)"]
-    C -->|"Transcrição finalizada / silêncio 2.0s"| D["AudioSessionCoordinator.deactivateAndNotifyOthers()"]
-    C -->|"Cancelado ou vazio"| E["AudioSessionCoordinator.deactivateAndNotifyOthers() -> Retoma Amazon Music"]
-    D --> F["CommandParser -> ShortcutMatcher -> AmazonMusicBridge"]
-    F --> G["URLOpener.open(url) + Salva RecentCommand"]
-    G --> H["Amazon Music abre em foreground"]
-```
+#### Fluxo B — Modo Direção Siri-First (Painel de Referência e Atalhos Rápidos)
+- A tela `DrivingModeView` prioriza a Siri no CarPlay com `SiriTipView(intent: PlayAmazonMusicIntent())`, frases de exemplo em PT-BR/EN, `ShortcutsLink()`, grade de atalhos salvos/recentes (`ShortcutGridView`) e entrada simulada no modo de simulação — sem acionar `SFSpeechRecognizer` nem `AVAudioSession` em uso normal.
+- Os serviços `SpeechRecognitionService` e `AudioSessionCoordinator` permanecem isolados e testados para compatibilidade do projeto.
 
 #### Fluxo C — Cadastro de Playlists Pessoais (Share Extension & Colar Link)
 ```mermaid
@@ -79,13 +75,16 @@ Armazenado em `UserDefaults(suiteName: "group.com.voicedrivemusic.shared")`:
 
 ### 2.2 Regras Determinísticas de Normalização (`CommandParser`)
 Dado um texto bruto `rawInput: String`:
-1. Aplicar `trimmingCharacters(in: .whitespacesAndNewlines)` e `lowercased()`.
-2. Remover acentos para comparação via `folding(options: .diacriticInsensitive, locale: Locale(identifier: "pt_BR"))`.
+1. Aplicar `trimmingCharacters(in: .whitespacesAndNewlines)` e remover pontuação das extremidades.
+2. Normalizar palavras para comparação via `folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "pt_BR"))` e `lowercased()`.
 3. Remover prefixos de comando (em ordem do mais longo para o mais curto, PT-BR e EN):
-   - Verbos: `"quero ouvir "`, `"coloca para tocar "`, `"coloca pra tocar "`, `"tocar "`, `"toca "`, `"colocar "`, `"coloca "`, `"ouvir "`, `"abrir "`, `"abre "`, `"play "`, `"listen to "`, `"open "`.
-   - Qualificadores opcionais (extraídos como `QueryHint` mas removidos do termo de busca): `"minha playlist "`, `"a playlist "`, `"playlist "`, `"o album "`, `"album "`, `"o artista "`, `"artista "`.
-4. Colapsar espaços múltiplos em um único espaço.
-5. Se o resultado final for vazio (`""`), retornar `.empty` (nenhuma URL é gerada).
+   - Verbos: `"quero ouvir"`, `"coloca para tocar"`, `"coloca pra tocar"`, `"tocar"`, `"toca"`, `"colocar"`, `"coloca"`, `"ouvir"`, `"abrir"`, `"abre"`, `"play"`, `"listen to"`, `"open"`.
+   - Qualificadores opcionais (extraídos como `QueryHint` mas removidos do termo de busca): `"minha playlist"`, `"a playlist"`, `"playlist"`, `"o album"`, `"album"`, `"o artista"`, `"artista"`.
+4. Remover sufixos opcionais de serviço no final da frase (matching insensível a maiúsculas/acentos em limite de palavra, do mais longo para o mais curto):
+   - PT-BR: `"no amazon music"`, `"na amazon music"`, `"pelo amazon music"`, `"com amazon music"`.
+   - EN: `"on amazon music"`, `"in amazon music"`, `"with amazon music"`, `"via amazon music"`.
+5. Colapsar espaços múltiplos em um único espaço.
+6. Se o resultado final for vazio (`""`) — incluindo comandos que contenham apenas verbo + sufixo de serviço (ex.: `"play on amazon music"`, `"tocar no amazon music"`) — retornar `.empty` para que a Siri pergunte o que tocar sem buscar por `"amazon music"`.
 
 ### 2.3 Ordem Determinística de Resolução (`ShortcutMatcher`)
 1. **Match Exato**: `normalizedQuery == normalizedAlias` em `VoiceShortcut.voiceAlias` ou `VoiceShortcut.alternateAliases`.
