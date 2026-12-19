@@ -1,8 +1,9 @@
+import AppIntents
 import SwiftUI
 import UIKit
 
-/// Tela automotiva de alto contraste. Mantém a tela acesa enquanto estiver ativa em primeiro plano.
-/// Não toca na sessão de áudio em repouso: os botões do volante continuam controlando o Amazon Music.
+/// Tela automotiva de alto contraste focada em Siri / CarPlay.
+/// Mantém a tela acesa enquanto estiver ativa em primeiro plano e não toca na sessão de áudio.
 struct DrivingModeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
@@ -42,8 +43,6 @@ struct DrivingModeView: View {
             updateIdleTimer(for: newPhase)
             if newPhase == .active {
                 viewModel.refresh()
-            } else if viewModel.isListening {
-                viewModel.cancelListening()
             }
         }
         .sensoryFeedback(.error, trigger: viewModel.errorFeedbackCount)
@@ -53,25 +52,44 @@ struct DrivingModeView: View {
     // MARK: - Subviews
 
     private var controls: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             header
-            Spacer(minLength: 0)
-            VoiceButtonView(isListening: viewModel.isListening, isBusy: viewModel.isBusy) {
-                Task { await viewModel.toggleListening() }
-            }
+            siriCarPlayPanel
             status
-            if viewModel.isListening {
-                Button("Cancelar") { viewModel.cancelListening() }
-                    .font(.title3.bold())
-                    .buttonStyle(.bordered)
-                    .tint(.white)
-            }
             if environment.isSimulationMode {
                 simulationInput
             }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var siriCarPlayPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Voz pela Siri no CarPlay", systemImage: "waveform.circle.fill")
+                .font(.headline)
+                .foregroundStyle(.white)
+
+            SiriTipView(intent: PlayAmazonMusicIntent())
+                .siriTipViewStyle(.dark)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Use o botão de voz do volante ou diga:")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                Text("• “E aí Siri, tocar no Amazon Music com VoiceDrive Music”")
+                Text("• “E aí Siri, tocar <atalho> no Amazon Music com VoiceDrive Music”")
+                Text("• “Hey Siri, play on Amazon Music with VoiceDrive Music”")
+            }
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.75))
+
+            ShortcutsLink()
+                .shortcutsLinkStyle(.dark)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var header: some View {
@@ -94,11 +112,11 @@ struct DrivingModeView: View {
 
     private var status: some View {
         Text(statusText)
-            .font(.title3.weight(.semibold))
+            .font(.callout.weight(.semibold))
             .multilineTextAlignment(.center)
             .foregroundStyle(statusColor)
             .lineLimit(3)
-            .frame(minHeight: 60)
+            .frame(minHeight: 40)
             .onTapGesture { viewModel.dismissStatus() }
     }
 
@@ -128,7 +146,7 @@ struct DrivingModeView: View {
     private var statusText: String {
         switch viewModel.state {
         case .idle:
-            return "Toque no microfone e diga o que quer ouvir"
+            return "Peça músicas pela Siri no CarPlay ou toque em um atalho"
         case .requestingPermission:
             return "Verificando permissões…"
         case .listening(let partial):

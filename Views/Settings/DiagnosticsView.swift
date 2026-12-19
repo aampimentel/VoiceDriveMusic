@@ -80,12 +80,15 @@ struct DiagnosticsView: View {
                 Text("Normalizado: \(command.normalizedQuery)")
                 Text("Qualificador: \(command.hint.rawValue)")
                 if let resolution = try? bridge.resolve(command, shortcuts: candidates) {
+                    let dialog = IntentCommandHandler.spokenDialog(for: resolution, shortcuts: candidates)
                     switch resolution {
                     case .shortcut:
                         Text("Resolução: atalho salvo").foregroundStyle(.green)
                     case .search:
                         Text("Resolução: busca no catálogo").foregroundStyle(.blue)
                     }
+                    Text("Diálogo da Siri: “\(dialog)”")
+                        .foregroundStyle(.secondary)
                     Text(resolution.url.absoluteString)
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
