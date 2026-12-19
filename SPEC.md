@@ -36,9 +36,10 @@ flowchart LR
     F --> G["ProvidesDialog + OpenURLIntent(url) (OpensIntent do sistema)"]
     G --> H["Siri confirma em voz alta e iOS abre Universal Link no Amazon Music"]
 ```
-- `VoiceDriveShortcuts` registra frases em PT-BR e EN referenciando o Amazon Music para atalhos salvos (`\(\.$shortcut)`) e pedidos livres:
-  - Atalhos salvos: `"Tocar \(\.$shortcut) no Amazon Music com \(.applicationName)"`, `"Tocar \(\.$shortcut) no \(.applicationName)"`, `"Abrir \(\.$shortcut) no \(.applicationName)"`, `"Play \(\.$shortcut) on Amazon Music with \(.applicationName)"`, `"Play \(\.$shortcut) on \(.applicationName)"`.
-  - Pedidos livres: `"Tocar no Amazon Music com \(.applicationName)"`, `"Tocar música no \(.applicationName)"`, `"Pedir música ao \(.applicationName)"`, `"Play on Amazon Music with \(.applicationName)"`, `"Play music on \(.applicationName)"`, `"Open Amazon Music with \(.applicationName)"`.
+- `VoiceDriveShortcuts` registra frases em PT-BR e EN **fora do domínio de Mídia** (sem `"Amazon Music"`, `"tocar"`, `"play"`, `"música"` ou `"music"`) e `shortTitle: "Pedir no VoiceDrive"` para evitar que o `INPlayMediaIntent` da Siri sequestre o comando para o app Amazon Music:
+  - Pedidos livres (primeira frase sem parâmetros para o `SiriTipView` funcionar imediatamente): `"Pedir no \(.applicationName)"`, `"Chamar \(.applicationName)"`, `"Abrir som no \(.applicationName)"`, `"Ask \(.applicationName)"`, `"Launch \(.applicationName)"`.
+  - Atalhos salvos (`\(\.$shortcut)`): `"Abrir \(\.$shortcut) no \(.applicationName)"`, `"Chamar \(\.$shortcut) no \(.applicationName)"`, `"Open \(\.$shortcut) in \(.applicationName)"`.
+- `App/Info.plist` mantém `CFBundleDisplayName = "VoiceDrive Music"` e declara `INAlternativeAppNames` (`VoiceDrive`, `Voice Drive`) para que `\(.applicationName)` aceite `"VoiceDrive"` sem exigir a palavra `"Music"`.
 - `VoiceDriveShortcuts.updateAppShortcutParameters()` é chamado na inicialização do app (`.task` em `RootView`), ao voltar para foreground (`scenePhase == .active`) e ao criar/excluir atalhos.
 - `PlayAmazonMusicIntent` usa `openAppWhenRun = false` e retorna `some IntentResult & OpensIntent & ProvidesDialog`, falando `"Abrindo <alias> no Amazon Music."` (atalho salvo) ou `"Buscando <query> no Amazon Music."` (busca livre) enquanto encadeia o intent de sistema `OpenURLIntent(url)` (**iOS 18.0+**), entregando o Universal Link diretamente ao Amazon Music sem abrir o VoiceDrive Music em foreground (compatível com Siri no CarPlay).
 - O comando executado é registrado no histórico (`RecentCommand`, `source = .siri`) no container compartilhado do App Group antes do handoff do Universal Link.
@@ -205,6 +206,7 @@ VoiceDriveMusic/
 
 ### 4.3 Chaves Obrigatórias de `Info.plist`
 - **App Principal (`App/Info.plist`)**:
+  - `INAlternativeAppNames`: `[ { INAlternativeAppName: "VoiceDrive" }, { INAlternativeAppName: "Voice Drive" } ]` *(permite acionar `\(.applicationName)` na Siri sem dizer `"Music"`).*
   - `NSMicrophoneUsageDescription`: `"O VoiceDrive Music usa o microfone do iPhone para ouvir seus comandos de voz no Modo Direção."`
   - `NSSpeechRecognitionUsageDescription`: `"O VoiceDrive Music converte sua voz em texto para abrir playlists e buscas no Amazon Music."`
   - `UISupportedInterfaceOrientations`: `Portrait`, `LandscapeLeft`, `LandscapeRight`.

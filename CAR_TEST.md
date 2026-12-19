@@ -2,21 +2,23 @@
 
 Antes de sair de casa, com o iPhone (iOS 18+) instalado via Sideloadly / Xcode:
 
-1. **Abra o app uma vez:** abra o **VoiceDrive Music** para sincronizar os App Shortcuts da Siri automaticamente. Na aba **Direção**, confira o cartão **Voz pela Siri no CarPlay** (`SiriTipView` e link para o app Atalhos).
-2. **Cadastre 1 atalho:** aba **Atalhos** › `+` › cole o link de uma playlist sua do Amazon Music › defina o apelido de voz (ex.: `"treino"`).
-3. **Teste o diagnóstico (sem abrir o Amazon Music):** aba **Ajustes** › **Diagnóstico** › em *Testar resolução*, digite `"Tocar treino no Amazon Music"` e `"Play Coldplay on Amazon Music"`. Confirme que o termo sai limpo (sem `"Amazon Music"`), o diálogo da Siri aparece (`"Abrindo treino no Amazon Music."` / `"Buscando Coldplay no Amazon Music."`) e a URL está correta.
-4. **Teste a Siri em casa (iPhone desbloqueado):**
-   - Atalho salvo (PT-BR): `"E aí Siri, tocar treino no Amazon Music com VoiceDrive Music"` (ou `"E aí Siri, tocar treino no VoiceDrive Music"`).
-   - Busca livre (PT-BR): `"E aí Siri, tocar no Amazon Music com VoiceDrive Music"` → quando a Siri perguntar *"O que você quer ouvir no Amazon Music?"*, diga `"Legião Urbana"`.
-   - Inglês (EN): `"Hey Siri, play treino on Amazon Music with VoiceDrive Music"` ou `"Hey Siri, play on Amazon Music with VoiceDrive Music"` → responda `"Coldplay"`.
+1. **Abra o app uma vez:** abra o **VoiceDrive Music** para sincronizar os App Shortcuts da Siri automaticamente. Na aba **Direção**, confira o cartão **Voz pela Siri no CarPlay** (`SiriTipView` e botão **Atalhos** / `ShortcutsLink`).
+2. **Confira o atalho no app Atalhos (`ShortcutsLink`):** toque no link **Atalhos** dentro do cartão da Siri no Modo Direção e verifique que o atalho **“Pedir no VoiceDrive”** aparece registrado para o **VoiceDrive Music**.
+3. **Cadastre 1 atalho:** aba **Atalhos** › `+` › cole o link de uma playlist sua do Amazon Music › defina o apelido de voz (ex.: `"treino"`).
+4. **Teste o diagnóstico (sem abrir o Amazon Music):** aba **Ajustes** › **Diagnóstico** › em *Testar resolução*, digite `"Tocar treino no Amazon Music"` e `"Play Coldplay on Amazon Music"`. Confirme que o termo sai limpo (sem `"Amazon Music"`), o diálogo da Siri aparece (`"Abrindo treino no Amazon Music."` / `"Buscando Coldplay no Amazon Music."`) e a URL está correta.
+5. **Teste a Siri em casa (iPhone desbloqueado):**
+   - Busca livre (PT-BR): `"E aí Siri, pedir no VoiceDrive"` (ou `"E aí Siri, chamar VoiceDrive"` / `"E aí Siri, abrir som no VoiceDrive"`) → quando a Siri perguntar *"O que você quer ouvir no Amazon Music?"*, diga `"Legião Urbana"`.
+   - Atalho salvo (PT-BR): `"E aí Siri, abrir treino no VoiceDrive"` (ou `"E aí Siri, chamar treino no VoiceDrive"`).
+   - Inglês (EN): `"Hey Siri, ask VoiceDrive"` (ou `"Hey Siri, launch VoiceDrive"`) → responda `"Coldplay"`, ou `"Hey Siri, open treino in VoiceDrive"`.
+   - **Importante:** não diga `"tocar"`, `"play"` nem `"Amazon Music"` na frase inicial para a Siri — essas palavras fazem o domínio nativo de Mídia do iOS sequestrar o comando e rotear direto para o app Amazon Music (que responde que não pode fazer isso nesta região). O `App/Info.plist` define `INAlternativeAppNames` (`VoiceDrive`, `Voice Drive`) para permitir chamar o app sem dizer `"Music"`.
    - Confirme que a Siri fala a confirmação em voz alta e abre o **Amazon Music** no destino certo.
 
 No carro (CarPlay conectado, iPhone desbloqueado):
 
-5. **Acionamento pelo volante / Siri:** pressione o botão de voz do volante (ou diga `"E aí Siri"` / `"Hey Siri"`) e use uma das frases acima para abrir uma playlist salva ou buscar um artista.
-6. **Confirmação sem olhar a tela:** confirme que a Siri lê o diálogo (`"Abrindo <atalho> no Amazon Music."` ou `"Buscando <termo> no Amazon Music."`) e entrega o link ao Amazon Music.
-7. **Reprodução nativa no CarPlay:** assim que o Amazon Music iniciar a música, confirme que o app do Amazon Music no CarPlay e os botões físicos do volante (Play/Pause, Próxima, Anterior) controlam a reprodução normalmente.
-8. **Tela no Modo Direção (opcional):** se deixar o app aberto no suporte, confirme que a tela permanece acesa e que tocar em um atalho da grade abre o Amazon Music sem interromper os controles do volante.
+6. **Acionamento pelo volante / Siri:** pressione o botão de voz do volante (ou diga `"E aí Siri"` / `"Hey Siri"`) e use uma das frases acima (`"pedir no VoiceDrive"`, `"abrir treino no VoiceDrive"`, `"ask VoiceDrive"`).
+7. **Confirmação sem olhar a tela:** confirme que a Siri lê o diálogo (`"Abrindo <atalho> no Amazon Music."` ou `"Buscando <termo> no Amazon Music."`) e entrega o link ao Amazon Music.
+8. **Reprodução nativa no CarPlay:** assim que o Amazon Music iniciar a música, confirme que o app do Amazon Music no CarPlay e os botões físicos do volante (Play/Pause, Próxima, Anterior) controlam a reprodução normalmente.
+9. **Tela no Modo Direção (opcional):** se deixar o app aberto no suporte, confirme que a tela permanece acesa e que tocar em um atalho da grade abre o Amazon Music sem interromper os controles do volante.
 
 ## Observações da plataforma iOS / CarPlay
 
