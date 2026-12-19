@@ -93,4 +93,43 @@ final class CommandParserTests: XCTestCase {
         XCTAssertEqual(command.query, "Legião Urbana")
         XCTAssertEqual(Array(command.query.unicodeScalars).count, Array("Legião Urbana".unicodeScalars).count)
     }
+
+    func testStripsTrailingAmazonMusicSuffixesEnglish() {
+        let coldplay = TestFixtures.command("Play Coldplay on Amazon Music")
+        XCTAssertEqual(coldplay.query, "Coldplay")
+        XCTAssertEqual(coldplay.normalizedQuery, "coldplay")
+
+        XCTAssertEqual(TestFixtures.command("Play Daft Punk in Amazon Music").query, "Daft Punk")
+        XCTAssertEqual(TestFixtures.command("Play The Beatles with Amazon Music").query, "The Beatles")
+        XCTAssertEqual(TestFixtures.command("Play Chill Mix via Amazon Music.").query, "Chill Mix")
+    }
+
+    func testStripsTrailingAmazonMusicSuffixesPortuguese() {
+        let treino = TestFixtures.command("Tocar treino pesado no Amazon Music")
+        XCTAssertEqual(treino.query, "treino pesado")
+        XCTAssertEqual(treino.normalizedQuery, "treino pesado")
+
+        let legiao = TestFixtures.command("Tocar Legião Urbana na Amazon Music.")
+        XCTAssertEqual(legiao.query, "Legião Urbana")
+        XCTAssertEqual(legiao.normalizedQuery, "legiao urbana")
+
+        XCTAssertEqual(TestFixtures.command("Ouvir Djavan pelo Amazon Music").query, "Djavan")
+
+        let playlist = TestFixtures.command("Abrir minha playlist treino com Amazon Music")
+        XCTAssertEqual(playlist.query, "treino")
+        XCTAssertEqual(playlist.hint, .playlist)
+    }
+
+    func testVerbAndAmazonMusicSuffixOnlyReturnsEmpty() {
+        XCTAssertEqual(parser.parse("play on amazon music"), .empty)
+        XCTAssertEqual(parser.parse("tocar no amazon music"), .empty)
+        XCTAssertEqual(parser.parse("Tocar na Amazon Music."), .empty)
+        XCTAssertEqual(parser.parse("open with amazon music"), .empty)
+        XCTAssertEqual(parser.parse("no amazon music"), .empty)
+    }
+
+    func testDoesNotStripPartialWordBeforeAmazonMusicSuffix() {
+        let command = TestFixtures.command("Play piano amazon music")
+        XCTAssertEqual(command.query, "piano amazon music")
+    }
 }
