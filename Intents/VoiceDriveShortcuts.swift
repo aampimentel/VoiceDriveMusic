@@ -1,25 +1,23 @@
 import AppIntents
 
 /// Frases da Siri para CarPlay e uso hands-free. Todas contêm o nome do app (exigência do App Shortcuts).
-/// Pedidos livres (ex.: "Tocar no Amazon Music com VoiceDrive Music") fazem a Siri perguntar o que ouvir.
+/// Evita verbos de mídia ("tocar"/"play"/"música") e o nome do app de destino para que o domínio de Mídia da Siri
+/// não sequestre o comando antes de executar o VoiceDrive.
 struct VoiceDriveShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: PlayAmazonMusicIntent(),
             phrases: [
-                "Tocar \(\.$shortcut) no Amazon Music com \(.applicationName)",
-                "Tocar \(\.$shortcut) no \(.applicationName)",
+                "Pedir no \(.applicationName)",
+                "Chamar \(.applicationName)",
+                "Abrir som no \(.applicationName)",
+                "Ask \(.applicationName)",
+                "Launch \(.applicationName)",
                 "Abrir \(\.$shortcut) no \(.applicationName)",
-                "Play \(\.$shortcut) on Amazon Music with \(.applicationName)",
-                "Play \(\.$shortcut) on \(.applicationName)",
-                "Tocar no Amazon Music com \(.applicationName)",
-                "Tocar música no \(.applicationName)",
-                "Pedir música ao \(.applicationName)",
-                "Play on Amazon Music with \(.applicationName)",
-                "Play music on \(.applicationName)",
-                "Open Amazon Music with \(.applicationName)",
+                "Chamar \(\.$shortcut) no \(.applicationName)",
+                "Open \(\.$shortcut) in \(.applicationName)",
             ],
-            shortTitle: "Tocar no Amazon Music",
+            shortTitle: "Pedir no VoiceDrive",
             systemImageName: "music.note"
         )
     }

@@ -78,7 +78,7 @@ struct IntentCommandHandler {
 /// Intent principal acionado pela Siri. Não abre a UI do VoiceDrive: devolve um diálogo de confirmação
 /// e encadeia `OpenURLIntent` do sistema para que o iOS entregue o Universal Link diretamente ao Amazon Music.
 struct PlayAmazonMusicIntent: AppIntent {
-    static let title: LocalizedStringResource = "Tocar no Amazon Music"
+    static let title: LocalizedStringResource = "Pedir no VoiceDrive"
     static let description = IntentDescription("Abre uma playlist salva ou faz uma busca no Amazon Music.")
     static let openAppWhenRun: Bool = false
 
@@ -99,9 +99,9 @@ struct PlayAmazonMusicIntent: AppIntent {
 
     static var parameterSummary: some ParameterSummary {
         When(\.$shortcut, .hasAnyValue) {
-            Summary("Tocar \(\.$shortcut) no Amazon Music")
+            Summary("Abrir \(\.$shortcut) no VoiceDrive")
         } otherwise: {
-            Summary("Tocar \(\.$request) no Amazon Music")
+            Summary("Abrir \(\.$request) no VoiceDrive")
         }
     }
 

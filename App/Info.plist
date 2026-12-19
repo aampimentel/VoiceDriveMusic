@@ -6,6 +6,17 @@
 	<string>pt-BR</string>
 	<key>CFBundleDisplayName</key>
 	<string>VoiceDrive Music</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>VoiceDrive</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Voice Drive</string>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
