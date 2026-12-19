@@ -16,14 +16,21 @@ struct DrivingModeView: View {
         GeometryReader { proxy in
             Group {
                 if proxy.size.width > proxy.size.height {
-                    HStack(spacing: 24) {
-                        controls
-                        grid
+                    HStack(alignment: .top, spacing: 24) {
+                        ScrollView {
+                            controls
+                        }
+                        .frame(maxWidth: .infinity)
+
+                        grid(embedsScrollView: true)
+                            .frame(maxWidth: .infinity)
                     }
                 } else {
-                    VStack(spacing: 20) {
-                        controls
-                        grid
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            controls
+                            grid(embedsScrollView: false)
+                        }
                     }
                 }
             }
@@ -59,7 +66,6 @@ struct DrivingModeView: View {
             if environment.isSimulationMode {
                 simulationInput
             }
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
     }
@@ -78,11 +84,12 @@ struct DrivingModeView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                 Text("• “E aí Siri, tocar no Amazon Music com VoiceDrive Music”")
-                Text("• “E aí Siri, tocar <atalho> no Amazon Music com VoiceDrive Music”")
+                Text("• “E aí Siri, tocar treino no Amazon Music com VoiceDrive Music”")
                 Text("• “Hey Siri, play on Amazon Music with VoiceDrive Music”")
             }
             .font(.footnote)
             .foregroundStyle(.white.opacity(0.75))
+            .fixedSize(horizontal: false, vertical: true)
 
             ShortcutsLink()
                 .shortcutsLinkStyle(.dark)
@@ -132,12 +139,13 @@ struct DrivingModeView: View {
         }
     }
 
-    private var grid: some View {
+    private func grid(embedsScrollView: Bool) -> some View {
         ShortcutGridView(
             shortcuts: viewModel.shortcuts,
             recents: viewModel.recentCommands,
             onSelectShortcut: { shortcut in Task { await viewModel.play(shortcut) } },
-            onSelectRecent: { command in Task { await viewModel.replay(command) } }
+            onSelectRecent: { command in Task { await viewModel.replay(command) } },
+            embedsScrollView: embedsScrollView
         )
     }
 
