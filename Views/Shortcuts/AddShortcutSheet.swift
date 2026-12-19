@@ -57,7 +57,7 @@ struct AddShortcutSheet: View {
                 } header: {
                     Text("Apelidos alternativos")
                 } footer: {
-                    Text("Separe por vírgula. Diga \"tocar <apelido>\" no Modo Direção ou para a Siri.")
+                    Text("Separe por vírgula. Diga \"abrir <apelido> no VoiceDrive\" para a Siri.")
                 }
             }
             .navigationTitle("Novo atalho")

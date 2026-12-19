@@ -27,7 +27,7 @@ struct ShareExtensionView: View {
                 } header: {
                     Text("Apelido de voz")
                 } footer: {
-                    Text("Depois diga: \"tocar \(model.voiceAlias.isEmpty ? "<apelido>" : model.voiceAlias)\".")
+                    Text("Depois diga à Siri: \"abrir \(model.voiceAlias.isEmpty ? "<apelido>" : model.voiceAlias) no VoiceDrive\".")
                 }
 
                 Section("Apelidos alternativos (opcional)") {
