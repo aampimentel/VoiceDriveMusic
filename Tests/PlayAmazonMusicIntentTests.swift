@@ -125,6 +125,66 @@ final class PlayAmazonMusicIntentTests: XCTestCase {
         let entity = ShortcutAppEntity(candidate: first)
         XCTAssertEqual(entity.id, first.id)
         XCTAssertEqual(entity.alias, "treino pesado")
-        XCTAssertFalse(VoiceDriveShortcuts.appShortcuts.isEmpty)
+        XCTAssertEqual(VoiceDriveShortcuts.appShortcuts.count, 1)
+    }
+
+    func testSpokenDialogForSavedShortcutAndFreeSearch() async throws {
+        let saved = try repository.addShortcut(
+            title: "Treino Pesado",
+            voiceAlias: "treino pesado",
+            alternateAliases: ["academia"],
+            url: TestFixtures.playlistURL
+        )
+
+        let matched = try PlayAmazonMusicIntent(request: "Tocar academia").resolveIntent()
+        XCTAssertEqual(matched.destination, .shortcut(id: saved.id, url: TestFixtures.playlistURL))
+        XCTAssertEqual(matched.spokenDialog, "Abrindo treino pesado no Amazon Music.")
+
+        let entity = ShortcutAppEntity(candidate: saved.candidate)
+        let byEntity = try PlayAmazonMusicIntent(request: nil, shortcut: entity).resolveIntent()
+        XCTAssertEqual(byEntity.spokenDialog, "Abrindo treino pesado no Amazon Music.")
+
+        let search = try PlayAmazonMusicIntent(request: "Tocar Legião Urbana").resolveIntent()
+        XCTAssertEqual(search.spokenDialog, "Buscando Legião Urbana no Amazon Music.")
+
+        _ = try await PlayAmazonMusicIntent(request: "Tocar Legião Urbana").perform()
+
+        let fallbackDialog = IntentCommandHandler.spokenDialog(
+            for: .shortcut(id: UUID(), url: TestFixtures.playlistURL),
+            shortcuts: []
+        )
+        XCTAssertEqual(fallbackDialog, "Abrindo atalho no Amazon Music.")
+    }
+
+    func testSiriRequestWithAmazonMusicSuffixResolvesCleanly() async throws {
+        let saved = try repository.addShortcut(
+            title: "Treino Pesado",
+            voiceAlias: "treino pesado",
+            alternateAliases: [],
+            url: TestFixtures.playlistURL
+        )
+
+        let shortcutResult = try PlayAmazonMusicIntent(request: "Tocar treino pesado no Amazon Music").resolveIntent()
+        XCTAssertEqual(shortcutResult.destination, .shortcut(id: saved.id, url: TestFixtures.playlistURL))
+        XCTAssertEqual(shortcutResult.spokenDialog, "Abrindo treino pesado no Amazon Music.")
+
+        let searchResult = try PlayAmazonMusicIntent(request: "Play Coldplay on Amazon Music").resolveIntent()
+        XCTAssertEqual(searchResult.destination.url.absoluteString, "https://music.amazon.com.br/search/Coldplay")
+        XCTAssertEqual(searchResult.spokenDialog, "Buscando Coldplay no Amazon Music.")
+
+        for emptyRequest in ["play on amazon music", "tocar no amazon music"] {
+            do {
+                _ = try await PlayAmazonMusicIntent(request: emptyRequest).perform()
+                XCTFail("Esperava erro para comando só com verbo + sufixo: \(emptyRequest)")
+            } catch {
+                XCTAssertNotNil(error)
+            }
+        }
+    }
+
+    func testIntentCommandHandlerResolveDelegatesToResolveWithDialog() throws {
+        let handler = IntentCommandHandler(repository: repository, region: .br, now: { fixedDate })
+        let destination = try handler.resolve(request: "Play Coldplay on Amazon Music", shortcutID: nil)
+        XCTAssertEqual(destination.url.absoluteString, "https://music.amazon.com.br/search/Coldplay")
     }
 }
