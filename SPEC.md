@@ -1,7 +1,7 @@
-# SPEC.md — VoiceDrive Music (iOS 17+)
+# SPEC.md — VoiceDrive Music (iOS 18+)
 
 > **Versão:** 1.0 (MVP)  
-> **Plataforma:** iOS 17.0+ | Swift 5.9+ | SwiftUI | SwiftData | AppIntents | Speech | AVFAudio  
+> **Plataforma:** iOS 18.0+ | Swift 5.9+ | SwiftUI | SwiftData | AppIntents | Speech | AVFAudio  
 > **Status:** Implementado (pronto para build/teste em macOS / GitHub Actions)  
 
 ---
@@ -17,7 +17,7 @@ O **VoiceDrive Music** é um aplicativo iOS nativo **Siri-first** que atua como 
    - Em repouso e no Modo Direção Siri-first, o VoiceDrive **não ativa** `AVAudioSession`. Assim, os botões físicos do volante (CarPlay / Bluetooth AVRCP: Play/Pause, Próxima, Anterior) continuam controlando o Amazon Music nativamente.
 3. **Desbloqueio do iPhone no handoff de URL**:
    - O Driving Mode mantém a tela acesa via `UIApplication.shared.isIdleTimerDisabled = true` enquanto a tela estiver ativa em foreground (resetando para `false` ao sair de foreground).
-   - Se o iPhone estiver bloqueado ao acionar a Siri no CarPlay, o iOS exigirá desbloqueio (Face ID / senha) quando `OpenAmazonMusicURLIntent` abrir o Universal Link no Amazon Music — comportamento nativo aceito pelo produto.
+   - Se o iPhone estiver bloqueado ao acionar a Siri no CarPlay, o iOS exigirá desbloqueio (Face ID / senha) quando `OpenURLIntent` abrir o Universal Link no Amazon Music — comportamento nativo aceito pelo produto.
 4. **Pós-handoff**: Ao disparar um Universal Link, o Amazon Music assume o foreground; no CarPlay, o controle de reprodução segue nativamente no Amazon Music.
 5. **Conformidade App Store (preparado desde o MVP)**:
    - Foco inicial em uso pessoal / TestFlight, mas sem uso indevido das marcas "CarPlay" ou "Amazon Music" no nome/ícone e com aviso claro de não-afiliação nas configurações.
@@ -33,14 +33,14 @@ flowchart LR
     C --> D["CommandParser (verbos, qualificadores e sufixos Amazon Music)"]
     D --> E["ShortcutMatcher (SwiftData via App Group)"]
     E --> F["AmazonMusicBridge + IntentCommandHandler (diálogo falado)"]
-    F --> G["ProvidesDialog + OpenAmazonMusicURLIntent(url) (OpensIntent)"]
+    F --> G["ProvidesDialog + OpenURLIntent(url) (OpensIntent do sistema)"]
     G --> H["Siri confirma em voz alta e iOS abre Universal Link no Amazon Music"]
 ```
 - `VoiceDriveShortcuts` registra frases em PT-BR e EN referenciando o Amazon Music para atalhos salvos (`\(\.$shortcut)`) e pedidos livres:
   - Atalhos salvos: `"Tocar \(\.$shortcut) no Amazon Music com \(.applicationName)"`, `"Tocar \(\.$shortcut) no \(.applicationName)"`, `"Abrir \(\.$shortcut) no \(.applicationName)"`, `"Play \(\.$shortcut) on Amazon Music with \(.applicationName)"`, `"Play \(\.$shortcut) on \(.applicationName)"`.
   - Pedidos livres: `"Tocar no Amazon Music com \(.applicationName)"`, `"Tocar música no \(.applicationName)"`, `"Pedir música ao \(.applicationName)"`, `"Play on Amazon Music with \(.applicationName)"`, `"Play music on \(.applicationName)"`, `"Open Amazon Music with \(.applicationName)"`.
 - `VoiceDriveShortcuts.updateAppShortcutParameters()` é chamado na inicialização do app (`.task` em `RootView`), ao voltar para foreground (`scenePhase == .active`) e ao criar/excluir atalhos.
-- `PlayAmazonMusicIntent` usa `openAppWhenRun = false` e retorna `some IntentResult & OpensIntent & ProvidesDialog`, falando `"Abrindo <alias> no Amazon Music."` (atalho salvo) ou `"Buscando <query> no Amazon Music."` (busca livre) enquanto encadeia `OpenAmazonMusicURLIntent(url:)` (`openAppWhenRun = true`, `isDiscoverable = false`) para compatibilidade com **iOS 17.0+**.
+- `PlayAmazonMusicIntent` usa `openAppWhenRun = false` e retorna `some IntentResult & OpensIntent & ProvidesDialog`, falando `"Abrindo <alias> no Amazon Music."` (atalho salvo) ou `"Buscando <query> no Amazon Music."` (busca livre) enquanto encadeia o intent de sistema `OpenURLIntent(url)` (**iOS 18.0+**), entregando o Universal Link diretamente ao Amazon Music sem abrir o VoiceDrive Music em foreground (compatível com Siri no CarPlay).
 - O comando executado é registrado no histórico (`RecentCommand`, `source = .siri`) no container compartilhado do App Group antes do handoff do Universal Link.
 
 #### Fluxo B — Modo Direção Siri-First (Painel de Referência e Atalhos Rápidos)
@@ -126,8 +126,7 @@ VoiceDriveMusic/
 │   └── Info.plist                        # Permissões de Microfone, Speech e orientações
 ├── Intents/
 │   ├── VoiceDriveShortcuts.swift         # AppShortcutsProvider com frases em PT-BR e EN
-│   ├── PlayAmazonMusicIntent.swift       # AppIntent (openAppWhenRun = false) -> OpensIntent
-│   ├── OpenAmazonMusicURLIntent.swift    # Intent interno encadeado compatível com iOS 17.0+ para abrir o Universal Link
+│   ├── PlayAmazonMusicIntent.swift       # AppIntent (openAppWhenRun = false) -> OpenURLIntent (OpensIntent do sistema)
 │   └── ShortcutAppEntity.swift           # AppEntity + EntityStringQuery para expor playlists salvas à Siri
 ├── Services/
 │   ├── CommandParser.swift               # Normalização de texto, remoção de verbos/fillers e extração de QueryHint
@@ -188,9 +187,9 @@ VoiceDriveMusic/
 ### 4.1 Targets e Bundle Identifiers
 | Target | Tipo | Bundle Identifier | Deployment Target |
 | :--- | :--- | :--- | :--- |
-| `VoiceDriveMusic` | iOS App | `com.voicedrivemusic.app` | iOS 17.0 |
-| `VoiceDriveMusicShareExtension` | App Extension (Share) | `com.voicedrivemusic.app.ShareExtension` | iOS 17.0 |
-| `VoiceDriveMusicTests` | Unit Test Bundle | `com.voicedrivemusic.app.tests` | iOS 17.0 |
+| `VoiceDriveMusic` | iOS App | `com.voicedrivemusic.app` | iOS 18.0 |
+| `VoiceDriveMusicShareExtension` | App Extension (Share) | `com.voicedrivemusic.app.ShareExtension` | iOS 18.0 |
+| `VoiceDriveMusicTests` | Unit Test Bundle | `com.voicedrivemusic.app.tests` | iOS 18.0 |
 
 ### 4.2 Entitlements
 - **App Principal (`VoiceDriveMusic.entitlements`)**:
@@ -236,7 +235,7 @@ VoiceDriveMusic/
 | `AmazonMusicBridgeTests` | Resolução para URL canônica de atalho salvo, fallback para `https://music.amazon.com.br/search/<encoded>` e `.com`, encoding correto de `/`, `&`, `?`, `#`, acentos e emojis, retorno de erro tipado para comando `.empty`. |
 | `ShareURLValidatorTests` | Aceite de `music.amazon.com`, `music.amazon.com.br` e demais domínios válidos; remoção de parâmetros de tracking (`ref`, `do`); preservação de `trackAsin`; extração de URL embutida em texto compartilhado; rejeição de domínios externos (Spotify, YouTube, etc.). |
 | `AudioSessionCoordinatorTests` | Verifica via `MockAudioSessionManager` que `activateForRecording()` configura exatamente `.record`, `.measurement`, `options: []` e `setActive(true)`; verifica que `deactivateAndNotifyOthers()` chama `setActive(false, options: .notifyOthersOnDeactivation)`; garante que estado ocioso nunca ativa sessão. |
-| `PlayAmazonMusicIntentTests` | Execução do intent com atalho existente resolve URL canônica, encadeia `OpenAmazonMusicURLIntent` e persiste `RecentCommand` (source `.siri`); execução com termo livre retorna URL de busca; entrada vazia lança erro amigável sem abrir URL. |
+| `PlayAmazonMusicIntentTests` | Execução do intent com atalho existente resolve URL canônica, encadeia `OpenURLIntent` (com `openAppWhenRun = false`) e persiste `RecentCommand` (source `.siri`); execução com termo livre retorna URL de busca; entrada vazia lança erro amigável sem abrir URL. |
 | `DrivingModeViewModelTests` | Ciclo completo de escuta via `MockSpeechRecognizer` + `MockURLOpener` + `MockAudioSessionManager`: iniciar escuta ativa `.record`, transcrição final desativa áudio e chama `URLOpener.open(url)`, cancelamento desativa áudio com `.notifyOthersOnDeactivation` e **não** chama `URLOpener`. |
 | `ShortcutRepositoryAndShareTests` | CRUD SwiftData em memória, rejeição de apelidos duplicados/vazios, poda de histórico (> 50), `ModeAwareURLOpener`/`SimulationLog`, fluxo completo do `ShareExtensionModel` e configuração do `AppEnvironment`. |
 

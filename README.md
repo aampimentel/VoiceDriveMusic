@@ -1,4 +1,4 @@
-# VoiceDrive Music (iOS 17+)
+# VoiceDrive Music (iOS 18+)
 
 Ponte nativa de comandos de voz **Siri-first** (`AppIntents` / `AppShortcutsProvider`) para o aplicativo **Amazon Music**, projetada para uso hands-free no carro em **modo CarPlay** (via botão de voz do volante, `"E aí Siri"` ou `"Hey Siri"`).
 
@@ -24,7 +24,7 @@ No carro com CarPlay conectado, acione a Siri pelo botão de voz do volante ou d
 
 ### Comportamento da plataforma iOS no CarPlay
 
-- **Sem entitlement CarPlay (`com.apple.developer.carplay-audio`)**: a Apple não concede esse entitlement para apps ponte/launcher sem reprodução de áudio própria. Por isso, o controle no carro ocorre via **Siri (`AppIntents`)**, que confirma em voz alta e repassa o Universal Link diretamente ao app oficial **Amazon Music**.
+- **Sem entitlement CarPlay (`com.apple.developer.carplay-audio`)**: a Apple não concede esse entitlement para apps ponte/launcher sem reprodução de áudio própria. Por isso, o controle no carro ocorre via **Siri (`AppIntents`)**, com `PlayAmazonMusicIntent` (`openAppWhenRun = false`) encadeando o `OpenURLIntent` do sistema (iOS 18+): a Siri confirma em voz alta e repassa o Universal Link diretamente ao app oficial **Amazon Music** sem abrir o VoiceDrive Music em foreground.
 - **Desbloqueio no handoff**: quando a Siri abre um Universal Link no Amazon Music, o iOS exige que o iPhone esteja desbloqueado.
 - **Controles nativos do CarPlay**: assim que o Amazon Music inicia a reprodução, o app oficial do Amazon Music no CarPlay e os botões do volante (Play/Pause, Próxima, Anterior) funcionam nativamente.
 

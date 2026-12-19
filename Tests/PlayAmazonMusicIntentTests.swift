@@ -24,7 +24,6 @@ final class PlayAmazonMusicIntentTests: XCTestCase {
 
     override func tearDown() async throws {
         PlayAmazonMusicIntent.makeHandler = { IntentCommandHandler.live() }
-        OpenAmazonMusicURLIntent.makeOpener = { SystemURLOpener() }
         repository = nil
         container = nil
         try await super.tearDown()
@@ -101,17 +100,18 @@ final class PlayAmazonMusicIntentTests: XCTestCase {
         XCTAssertTrue(try repository.recentCommands(limit: 10).isEmpty)
     }
 
-    func testChainedOpenAmazonMusicURLIntentOpensTargetURL() async throws {
-        let mockOpener = MockURLOpener()
-        OpenAmazonMusicURLIntent.makeOpener = { mockOpener }
-
-        let openIntent = OpenAmazonMusicURLIntent(url: TestFixtures.playlistURL)
-        _ = try await openIntent.perform()
-
-        XCTAssertEqual(mockOpener.openedURLs, [TestFixtures.playlistURL])
+    func testPlayIntentDoesNotOpenAppWhenRunAndPerformsWithOpenURLIntent() async throws {
         XCTAssertFalse(PlayAmazonMusicIntent.openAppWhenRun)
-        XCTAssertTrue(OpenAmazonMusicURLIntent.openAppWhenRun)
-        XCTAssertFalse(OpenAmazonMusicURLIntent.isDiscoverable)
+
+        let intent = PlayAmazonMusicIntent(request: "Tocar Legião Urbana")
+        _ = try await intent.perform()
+
+        let recents = try repository.recentCommands(limit: 5)
+        XCTAssertEqual(recents.count, 1)
+        XCTAssertEqual(recents[0].rawTranscript, "Tocar Legião Urbana")
+        XCTAssertEqual(recents[0].resolvedURL.absoluteString, "https://music.amazon.com.br/search/Legi%C3%A3o%20Urbana")
+        XCTAssertEqual(recents[0].source, .siri)
+        XCTAssertNil(recents[0].matchedShortcutID)
     }
 
     func testShortcutEntityQueryFilterAndShortcutsRegistration() {
