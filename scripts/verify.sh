@@ -16,7 +16,32 @@ if grep -rnE 'openAppWhenRun.*=[[:space:]]*true' Intents/; then
   echo "ERRO: openAppWhenRun = true encontrado em Intents/ (incompatível com CarPlay Siri)."
   exit 1
 fi
-echo "OK: zero referências proibidas e nenhum intent com openAppWhenRun = true."
+python3 - <<'PY'
+import re, sys
+
+with open("Intents/VoiceDriveShortcuts.swift", encoding="utf-8") as f:
+    text = f.read()
+
+phrases = re.search(r"phrases\s*:\s*\[(.*?)\]", text, re.S)
+short_title = re.search(r'shortTitle\s*:\s*"([^"]*)"', text)
+if not phrases or not short_title:
+    print("ERRO: não foi possível localizar phrases ou shortTitle em Intents/VoiceDriveShortcuts.swift")
+    sys.exit(1)
+
+checked = phrases.group(1) + "\n" + short_title.group(1)
+rules = [
+    ("Amazon Music", r"amazon\s+music"),
+    ("Tocar", r"\btocar\b"),
+    ("Play", r"\bplay\b"),
+    ("música", r"m[uú]sica"),
+    ("music", r"\bmusic\b"),
+]
+for name, pattern in rules:
+    if re.search(pattern, checked, re.I):
+        print(f"ERRO: gatilho de sequestro da Siri ('{name}') encontrado em phrases/shortTitle de Intents/VoiceDriveShortcuts.swift")
+        sys.exit(1)
+PY
+echo "OK: zero referências proibidas, nenhum intent com openAppWhenRun = true e VoiceDriveShortcuts.swift livre de gatilhos de sequestro da Siri."
 
 echo "==> [2/5] Gerando VoiceDriveMusic.xcodeproj via XcodeGen..."
 if ! command -v xcodegen >/dev/null 2>&1; then

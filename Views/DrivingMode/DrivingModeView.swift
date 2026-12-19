@@ -83,13 +83,18 @@ struct DrivingModeView: View {
                 Text("Use o botão de voz do volante ou diga:")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
-                Text("• “E aí Siri, tocar no Amazon Music com VoiceDrive Music”")
-                Text("• “E aí Siri, tocar treino no Amazon Music com VoiceDrive Music”")
-                Text("• “Hey Siri, play on Amazon Music with VoiceDrive Music”")
+                Text("• “E aí Siri, pedir no VoiceDrive”")
+                Text("• “E aí Siri, abrir treino no VoiceDrive”")
+                Text("• “Hey Siri, ask VoiceDrive”")
             }
             .font(.footnote)
             .foregroundStyle(.white.opacity(0.75))
             .fixedSize(horizontal: false, vertical: true)
+
+            Text("Não diga “tocar” nem “Amazon Music” para a Siri, senão o iOS desvia direto para o app Amazon Music.")
+                .font(.caption)
+                .foregroundStyle(.orange.opacity(0.9))
+                .fixedSize(horizontal: false, vertical: true)
 
             ShortcutsLink()
                 .shortcutsLinkStyle(.dark)

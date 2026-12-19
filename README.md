@@ -8,19 +8,18 @@ Consulte a especificação técnica completa em [SPEC.md](SPEC.md).
 
 No carro com CarPlay conectado, acione a Siri pelo botão de voz do volante ou diga `"E aí Siri"` / `"Hey Siri"`:
 
+- **Pedidos livres (a Siri pergunta o que ouvir no Amazon Music):**
+  - `"E aí Siri, pedir no VoiceDrive"`
+  - `"E aí Siri, chamar VoiceDrive"`
+  - `"E aí Siri, abrir som no VoiceDrive"`
+  - `"Hey Siri, ask VoiceDrive"`
+  - `"Hey Siri, launch VoiceDrive"`
 - **Atalhos salvos (playlists/álbuns/artistas):**
-  - `"E aí Siri, tocar <atalho> no Amazon Music com VoiceDrive Music"`
-  - `"E aí Siri, tocar <atalho> no VoiceDrive Music"`
-  - `"E aí Siri, abrir <atalho> no VoiceDrive Music"`
-  - `"Hey Siri, play <shortcut> on Amazon Music with VoiceDrive Music"`
-  - `"Hey Siri, play <shortcut> on VoiceDrive Music"`
-- **Pedidos livres (a Siri pergunta o que tocar no Amazon Music):**
-  - `"E aí Siri, tocar no Amazon Music com VoiceDrive Music"`
-  - `"E aí Siri, tocar música no VoiceDrive Music"`
-  - `"E aí Siri, pedir música ao VoiceDrive Music"`
-  - `"Hey Siri, play on Amazon Music with VoiceDrive Music"`
-  - `"Hey Siri, play music on VoiceDrive Music"`
-  - `"Hey Siri, open Amazon Music with VoiceDrive Music"`
+  - `"E aí Siri, abrir <atalho> no VoiceDrive"`
+  - `"E aí Siri, chamar <atalho> no VoiceDrive"`
+  - `"Hey Siri, open <shortcut> in VoiceDrive"`
+
+> **Por que não dizer `"tocar"`, `"play"` ou `"Amazon Music"` na frase inicial?** O domínio nativo de Mídia da Siri (`INPlayMediaIntent`) intercepta verbos de reprodução (`"tocar"`, `"play"`, `"música"`) e o nome `"Amazon Music"`, desviando o comando direto para o app Amazon Music antes do VoiceDrive executar. Por isso, `VoiceDriveShortcuts` usa verbos fora do domínio de mídia e `App/Info.plist` declara `INAlternativeAppNames` (`VoiceDrive`, `Voice Drive`) para responder sem precisar dizer `"Music"`.
 
 ### Comportamento da plataforma iOS no CarPlay
 
@@ -47,7 +46,7 @@ No carro com CarPlay conectado, acione a Siri pelo botão de voz do volante ou d
 1. Em `VoiceDriveMusic.xcodeproj`, selecione seu **Team** nas abas *Signing & Capabilities* dos targets `VoiceDriveMusic` e `VoiceDriveMusicShareExtension`.
 2. Ajuste o App Group (`group.com.voicedrivemusic.shared`) caso utilize um prefixo próprio no Apple Developer Portal (atualizando `Models/AppGroup.swift` e `Resources/*.entitlements`).
 3. Instale no iPhone com o app **Amazon Music** presente para validar:
-   - Siri hands-free no CarPlay (`"E aí Siri, tocar no Amazon Music com VoiceDrive Music"` ou `"Hey Siri, play on Amazon Music with VoiceDrive Music"`).
+   - Siri hands-free no CarPlay (`"E aí Siri, pedir no VoiceDrive"`, `"E aí Siri, abrir treino no VoiceDrive"` ou `"Hey Siri, ask VoiceDrive"`).
    - Confirmação falada pela Siri (`"Abrindo <atalho> no Amazon Music."` / `"Buscando <termo> no Amazon Music."`).
    - Share Extension diretamente pelo botão *Compartilhar* do Amazon Music.
 

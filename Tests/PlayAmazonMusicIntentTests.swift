@@ -182,6 +182,12 @@ final class PlayAmazonMusicIntentTests: XCTestCase {
         }
     }
 
+    func testPlayIntentTitleAvoidsSiriHijackTriggers() {
+        let title = String(localized: PlayAmazonMusicIntent.title)
+        XCTAssertFalse(title.localizedCaseInsensitiveContains("Amazon Music"))
+        XCTAssertFalse(title.localizedCaseInsensitiveContains("Tocar"))
+    }
+
     func testIntentCommandHandlerResolveDelegatesToResolveWithDialog() throws {
         let date = fixedDate
         let handler = IntentCommandHandler(repository: repository, region: .br, now: { date })
