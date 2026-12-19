@@ -1,6 +1,6 @@
 # Checklist de teste no carro com CarPlay e Siri (VoiceDrive Music)
 
-Antes de sair de casa, com o iPhone instalado via Sideloadly / Xcode:
+Antes de sair de casa, com o iPhone (iOS 18+) instalado via Sideloadly / Xcode:
 
 1. **Abra o app uma vez:** abra o **VoiceDrive Music** para sincronizar os App Shortcuts da Siri automaticamente. Na aba **Direção**, confira o cartão **Voz pela Siri no CarPlay** (`SiriTipView` e link para o app Atalhos).
 2. **Cadastre 1 atalho:** aba **Atalhos** › `+` › cole o link de uma playlist sua do Amazon Music › defina o apelido de voz (ex.: `"treino"`).
@@ -20,7 +20,7 @@ No carro (CarPlay conectado, iPhone desbloqueado):
 
 ## Observações da plataforma iOS / CarPlay
 
-- **Sem entitlement de áudio do CarPlay:** a Apple não concede interface CarPlay dedicada para apps ponte sem reprodução própria; por isso o VoiceDrive Music opera via **Siri (`AppIntents`)** no CarPlay e entrega a reprodução ao app oficial do Amazon Music.
+- **Sem entitlement de áudio do CarPlay:** a Apple não concede interface CarPlay dedicada para apps ponte sem reprodução própria; por isso o VoiceDrive Music opera via **Siri (`AppIntents`)** no CarPlay usando `OpenURLIntent` do sistema (iOS 18+, sem nunca abrir o VoiceDrive Music em foreground) e entrega a reprodução diretamente ao app oficial do Amazon Music.
 - **Desbloqueio do iPhone:** ao abrir um Universal Link do Amazon Music via Siri, o iOS exige o iPhone desbloqueado.
 - **Apple ID gratuito (Sideloadly):** assinatura válida por 7 dias e Share Extension indisponível (use o botão colar link na aba Atalhos).
 
