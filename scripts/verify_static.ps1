@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
-Write-Host "==> [1/4] Verificando arquivos obrigatórios do projeto..."
+Write-Host "==> [1/5] Verificando arquivos obrigatórios do projeto..."
 $requiredFiles = @(
     'SPEC.md',
     'project.yml',
@@ -12,7 +12,6 @@ $requiredFiles = @(
     'App/Info.plist',
     'Intents/VoiceDriveShortcuts.swift',
     'Intents/PlayAmazonMusicIntent.swift',
-    'Intents/OpenAmazonMusicURLIntent.swift',
     'Intents/ShortcutAppEntity.swift',
     'Services/CommandParser.swift',
     'Services/ShortcutMatcher.swift',
@@ -64,7 +63,7 @@ foreach ($rel in $requiredFiles) {
 }
 Write-Host "OK: todos os $($requiredFiles.Count) arquivos presentes."
 
-Write-Host "==> [2/4] Validando XML de Info.plist e Entitlements..."
+Write-Host "==> [2/5] Validando XML de Info.plist e Entitlements..."
 $xmlFiles = @(
     'App/Info.plist',
     'ShareExtension/Info.plist',
@@ -79,7 +78,7 @@ foreach ($rel in $xmlFiles) {
 }
 Write-Host "OK: todos os arquivos XML/plist são válidos."
 
-Write-Host "==> [3/4] Verificando ausência de APIs/entitlements proibidos..."
+Write-Host "==> [3/5] Verificando ausência de APIs/entitlements proibidos..."
 $forbidden = @('MPRemoteCommandCenter', 'MPMusicPlayerController', 'com.apple.developer.carplay-audio')
 $codeFiles = Get-ChildItem -Path $root -Recurse -File -Include *.swift,*.plist,*.entitlements,*.yml
 foreach ($file in $codeFiles) {
@@ -92,7 +91,7 @@ foreach ($file in $codeFiles) {
 }
 Write-Host "OK: zero referências proibidas."
 
-Write-Host "==> [4/4] Verificando isolamento APPLICATION_EXTENSION_API_ONLY da Share Extension..."
+Write-Host "==> [4/5] Verificando isolamento APPLICATION_EXTENSION_API_ONLY da Share Extension..."
 $extSources = @(
     'ShareExtension/ShareViewController.swift',
     'ShareExtension/ShareExtensionView.swift',
@@ -112,3 +111,13 @@ foreach ($rel in $extSources) {
     }
 }
 Write-Host "OK: Share Extension 100% livre de UIApplication.shared."
+
+Write-Host "==> [5/5] Verificando compatibilidade CarPlay Siri (nenhum intent com openAppWhenRun = true)..."
+$intentFiles = Get-ChildItem -Path (Join-Path $root 'Intents') -Recurse -File -Filter *.swift
+foreach ($file in $intentFiles) {
+    $text = Get-Content -Raw $file.FullName
+    if ($text -match 'openAppWhenRun[^\r\n]*=\s*true') {
+        throw "openAppWhenRun = true proibido em Intents/ (incompatível com CarPlay Siri): $($file.FullName)"
+    }
+}
+Write-Host "OK: nenhum AppIntent em Intents/ abre o app em foreground."

@@ -12,7 +12,11 @@ for pattern in "${FORBIDDEN_PATTERNS[@]}"; do
     exit 1
   fi
 done
-echo "OK: zero referências proibidas."
+if grep -rnE 'openAppWhenRun.*=[[:space:]]*true' Intents/; then
+  echo "ERRO: openAppWhenRun = true encontrado em Intents/ (incompatível com CarPlay Siri)."
+  exit 1
+fi
+echo "OK: zero referências proibidas e nenhum intent com openAppWhenRun = true."
 
 echo "==> [2/5] Gerando VoiceDriveMusic.xcodeproj via XcodeGen..."
 if ! command -v xcodegen >/dev/null 2>&1; then
