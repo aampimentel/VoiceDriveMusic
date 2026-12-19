@@ -109,7 +109,7 @@ final class PlayAmazonMusicIntentTests: XCTestCase {
         let recents = try repository.recentCommands(limit: 5)
         XCTAssertEqual(recents.count, 1)
         XCTAssertEqual(recents[0].rawTranscript, "Tocar Legião Urbana")
-        XCTAssertEqual(recents[0].resolvedURL.absoluteString, "https://music.amazon.com.br/search/Legi%C3%A3o%20Urbana")
+        XCTAssertEqual(recents[0].resolvedURL?.absoluteString, "https://music.amazon.com.br/search/Legi%C3%A3o%20Urbana")
         XCTAssertEqual(recents[0].source, .siri)
         XCTAssertNil(recents[0].matchedShortcutID)
     }
