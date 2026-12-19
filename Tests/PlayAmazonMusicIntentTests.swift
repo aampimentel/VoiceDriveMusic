@@ -183,7 +183,8 @@ final class PlayAmazonMusicIntentTests: XCTestCase {
     }
 
     func testIntentCommandHandlerResolveDelegatesToResolveWithDialog() throws {
-        let handler = IntentCommandHandler(repository: repository, region: .br, now: { fixedDate })
+        let date = fixedDate
+        let handler = IntentCommandHandler(repository: repository, region: .br, now: { date })
         let destination = try handler.resolve(request: "Play Coldplay on Amazon Music", shortcutID: nil)
         XCTAssertEqual(destination.url.absoluteString, "https://music.amazon.com.br/search/Coldplay")
     }
